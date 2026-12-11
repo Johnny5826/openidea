@@ -1005,7 +1005,13 @@ export function handleRuntimeEvent(e: PluginEvent): boolean {
     case "openWebTab": {
       upsertWebTab(e.pluginId, e.tab);
       const beside =
-        e.tab.placement === "splitRight" ? "right" : e.tab.placement === "splitBottom" ? "bottom" : undefined;
+        e.tab.placement === "splitLeft"
+          ? "left"
+          : e.tab.placement === "splitRight"
+            ? "right"
+            : e.tab.placement === "splitBottom"
+              ? "bottom"
+              : undefined;
       void maybeEditorService()?.openInput(
         {
           kind: PLUGIN_WEB_TAB_EDITOR_KIND,

@@ -393,6 +393,7 @@ pub enum TabBadge {
 pub enum TabPlacement {
     #[default]
     Active,
+    SplitLeft,
     SplitRight,
     SplitBottom,
 }

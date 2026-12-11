@@ -204,6 +204,27 @@ describe("plugin webTabs (API 1.23)", () => {
       { focus: false, beside: "right", refreshData: true },
     );
 
+    // Split-left placement (e.g. jumping from a thread back to its parent channel on the left).
+    handleRuntimeEvent({
+      type: "openWebTab",
+      pluginId: plugin.id,
+      tab: {
+        tabId: "conversation",
+        key: "ch:C_LEFT",
+        title: "#storage-internal",
+        icon: null,
+        params: null,
+        badge: null,
+        badgeTooltip: null,
+        focus: true,
+        placement: "splitLeft",
+      },
+    });
+    expect(openInput).toHaveBeenLastCalledWith(
+      expect.objectContaining({ key: webTabInputKey(plugin.id, "conversation", "ch:C_LEFT") }),
+      { focus: true, beside: "left", refreshData: true },
+    );
+
     // Title, icon, and trailing badge updates bump editor tab title revision.
     const input: EditorInput = {
       kind: PLUGIN_WEB_TAB_EDITOR_KIND,

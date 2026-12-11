@@ -1509,6 +1509,40 @@ export class EditorController implements SlotHost {
             paneId = existingSingleton.paneId;
             if (activate) s = activateTab(setActivePane(s, paneId), paneId, tabId);
           }
+        } else if (o.beside) {
+          const target = adjacentPane(s.layout, paneId, o.beside, snapshotSplitLayouts(s.layout));
+          if (target) {
+            if (
+              existingSingleton.paneId === target ||
+              (existingSingleton.paneId === paneId && s.panes[paneId]!.tabs.length === 1)
+            ) {
+              paneId = existingSingleton.paneId;
+              if (activate) s = activateTab(setActivePane(s, paneId), paneId, tabId);
+            } else {
+              const prevActive = s.activePane;
+              s = moveTab(
+                s,
+                existingSingleton.paneId,
+                tabId,
+                target,
+                o.index ?? s.panes[target]?.tabs.length ?? 0,
+                o.pinned,
+              );
+              paneId = target;
+              if (!activate && s.panes[prevActive]) s = { ...s, activePane: prevActive };
+            }
+          } else {
+            const prevActive = s.activePane;
+            const moved = moveTabToNewSplit(s, existingSingleton.paneId, tabId, paneId, o.beside);
+            if (moved) {
+              s = moved.state;
+              paneId = moved.paneId;
+              if (!activate && s.panes[prevActive]) s = { ...s, activePane: prevActive };
+            } else {
+              paneId = existingSingleton.paneId;
+              if (activate) s = activateTab(setActivePane(s, paneId), paneId, tabId);
+            }
+          }
         } else if ((o.pane || o.side) && existingSingleton.paneId !== paneId) {
           const target = o.side ? (neighbourPane(s, paneId) ?? paneId) : paneId;
           if (target !== existingSingleton.paneId) {

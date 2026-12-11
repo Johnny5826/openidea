@@ -1612,8 +1612,8 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     expect(Object.keys(useTabs.getState().panes)).toHaveLength(3);
     expect(paneKeys(p2)).toEqual([th1.key, th2.key, file.key]);
 
-    // 5. Drag th1 out of p2 into p3, then click th1 again from p1 with beside: "right" -> focuses th1 in p3 in place,
-    //    without duplicating or moving it or adding splits.
+    // 5. Drag th1 out of p2 into p3, then click th1 again from p1 with beside: "right" -> relocates th1
+    //    into immediate-right p2 without duplicating it or adding splits.
     const th1TabId = useTabs.getState().panes[p2]!.tabs.find((t) => t.input.key === th1.key)!.id;
     ctrl.moveTab(p2, th1TabId, p3, 0);
     expect(paneKeys(p3)).toEqual([th1.key, th3.key]);
@@ -1621,11 +1621,14 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     ctrl.focusPane(p1);
     await ctrl.openInput(th1, { focus: false, beside: "right" });
     expect(Object.keys(useTabs.getState().panes)).toHaveLength(3);
-    expect(useTabs.getState().activePane).toBe(p3);
+    expect(useTabs.getState().activePane).toBe(p2);
     expect(ctrl.activeInput()?.key).toBe(th1.key);
+    expect(paneKeys(p2)).toEqual([th2.key, file.key, th1.key]);
+    expect(paneKeys(p3)).toEqual([th3.key]);
     expect(allKeys().filter((k) => k === th1.key)).toHaveLength(1);
 
-    // 6. Same no-duplication rule for channel & file when dragged to another group and opened with default placement or beside.
+    // 6. Default placement (no `beside`) focuses dragged singleton tabs in place without moving or duplicating them;
+    //    `beside: "right"` relocates dragged file into immediate-right p2.
     const fileTabId = useTabs.getState().panes[p2]!.tabs.find((t) => t.input.key === file.key)!.id;
     ctrl.moveTab(p2, fileTabId, p3, 0);
     ctrl.focusPane(p2);
@@ -1634,7 +1637,8 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     expect(ctrl.activeInput()?.key).toBe(ch.key);
     expect(allKeys().filter((k) => k === ch.key)).toHaveLength(1);
 
-    await ctrl.openInput(file, { focus: false, beside: "right" });
+    // Clicking file with default placement from p1 focuses it in p3 without moving it.
+    await ctrl.openInput(file, { focus: false });
     expect(useTabs.getState().activePane).toBe(p3);
     expect(ctrl.activeInput()?.key).toBe(file.key);
     expect(allKeys().filter((k) => k === file.key)).toHaveLength(1);
@@ -1650,19 +1654,104 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     expect(afterTab.id).toBe(beforeTab.id);
     expect(afterTab.input.data).toEqual({ title: "Canvas v2", params: null });
 
+    // Reopening from p1 with beside: "right" + refreshData: true relocates file into p2 AND refreshes data.
+    ctrl.focusPane(p1);
     const updatedFile2 = { kind: "slack-web-tab", key: file.key, data: { title: "Canvas v3", params: '{"v":3}' } };
     await ctrl.openInput(updatedFile2, { focus: false, beside: "right", refreshData: true });
-    const afterTab2 = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
+    expect(useTabs.getState().activePane).toBe(p2);
+    const afterTab2 = useTabs.getState().panes[p2]!.tabs.find((t) => t.input.key === file.key)!;
     expect(afterTab2.id).toBe(beforeTab.id);
     expect(afterTab2.input.data).toEqual({ title: "Canvas v3", params: '{"v":3}' });
 
     // Focus-only reopen with partial data (e.g. CLI completion notification) must NOT clobber stored metadata.
     ctrl.focusPane(p1);
     await ctrl.openInput({ kind: "slack-web-tab", key: file.key, data: { title: "Partial" } }, { focus: false });
-    const afterPartial = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
-    expect(useTabs.getState().activePane).toBe(p3);
+    const afterPartial = useTabs.getState().panes[p2]!.tabs.find((t) => t.input.key === file.key)!;
+    expect(useTabs.getState().activePane).toBe(p2);
     expect(afterPartial.id).toBe(beforeTab.id);
     expect(afterPartial.input.data).toEqual({ title: "Canvas v3", params: '{"v":3}' });
+  });
+
+  it("enforces immediate-left and immediate-right placement for beside: 'left' / 'right', creating a split and relocating existing tabs when needed", async () => {
+    const dispose = registerEditorKind({
+      kind: "slack-web-tab",
+      component: () => null,
+      title: (input) => input.key,
+      keepAlive: true,
+      singleton: true,
+    });
+    onTestFinished(dispose);
+
+    ctrl = new EditorController(createMemoryBackend({}));
+    ctrl.start();
+
+    const ch = { kind: "slack-web-tab", key: "ch:C1" };
+    const th = { kind: "slack-web-tab", key: "th:C1:100" };
+    const code = { kind: "slack-web-tab", key: "file:F_CODE" };
+    const paneKeys = (paneId: string) => useTabs.getState().panes[paneId]?.tabs.map((t) => t.input.key) ?? [];
+    const orderedPanes = () => {
+      const out: string[] = [];
+      const walk = (n: ReturnType<typeof useTabs.getState>["layout"]) =>
+        n.kind === "pane" ? out.push(n.paneId) : n.children.forEach(walk);
+      walk(useTabs.getState().layout);
+      return out;
+    };
+
+    // 1. Thread alone in p1, parent channel is CLOSED -> beside: "left" creates a new left split with channel.
+    await ctrl.openInput(th, { focus: false });
+    const pThread = useTabs.getState().activePane;
+    await ctrl.openInput(ch, { focus: false, beside: "left" });
+    const [left1, right1] = orderedPanes();
+    expect(right1).toBe(pThread);
+    expect(paneKeys(left1!)).toEqual([ch.key]);
+    expect(paneKeys(right1!)).toEqual([th.key]);
+    expect(useTabs.getState().activePane).toBe(left1);
+
+    // 2. Clicking channel again from thread when channel is already immediate-left -> focuses in place (no new split).
+    ctrl.focusPane(right1!);
+    await ctrl.openInput(ch, { focus: false, beside: "left" });
+    expect(orderedPanes()).toEqual([left1, right1]);
+    expect(useTabs.getState().activePane).toBe(left1);
+
+    // 3. Reversed layout [Thread | Channel] -> clicking channel from Thread with beside: "left"
+    //    creates a new split on the left and moves Channel there (collapsing the old right pane).
+    ctrl.focusPane(left1!);
+    await ctrl.openInput(code, { focus: false }); // left1 now has [ch, code]
+    const thTabId = useTabs.getState().panes[right1!]!.tabs[0]!.id;
+    const chTabId = useTabs.getState().panes[left1!]!.tabs.find((t) => t.input.key === ch.key)!.id;
+    // Move channel to right1 and thread to left1 -> left1=[code, th], right1=[ch]
+    ctrl.moveTab(left1!, chTabId, right1!, 1);
+    ctrl.moveTab(right1!, thTabId, left1!, 1);
+    expect(paneKeys(left1!)).toEqual([code.key, th.key]);
+    expect(paneKeys(right1!)).toEqual([ch.key]);
+
+    // From Thread (in leftmost left1), open ch with beside: "left" -> creates new leftmost pane for ch!
+    ctrl.focusPane(left1!);
+    await ctrl.openInput(ch, { focus: false, beside: "left" });
+    const panesAfterReversed = orderedPanes();
+    expect(panesAfterReversed).toHaveLength(2);
+    expect(paneKeys(panesAfterReversed[0]!)).toEqual([ch.key]);
+    expect(paneKeys(panesAfterReversed[1]!)).toEqual([code.key, th.key]);
+    expect(useTabs.getState().activePane).toBe(panesAfterReversed[0]);
+
+    // 4. Thread and Channel in the SAME pane with no right split -> from Channel, opening Thread with
+    //    beside: "right" creates a new right split and moves Thread into it.
+    const currentLeft = panesAfterReversed[0]!;
+    const currentRight = panesAfterReversed[1]!;
+    const thId2 = useTabs.getState().panes[currentRight]!.tabs.find((t) => t.input.key === th.key)!.id;
+    ctrl.moveTab(currentRight, thId2, currentLeft, 1); // currentLeft=[ch, th], currentRight=[code]
+    ctrl.focusPane(currentLeft);
+    await ctrl.openInput(ch, { focus: false }); // make ch active in currentLeft
+    await ctrl.openInput(th, { focus: false, beside: "right" });
+    expect(useTabs.getState().activePane).toBe(currentRight);
+    expect(paneKeys(currentLeft)).toEqual([ch.key]);
+    expect(paneKeys(currentRight)).toEqual([code.key, th.key]);
+
+    // 5. Sole tab in its pane calling beside on itself stays put (never vacates caller pane).
+    ctrl.focusPane(currentLeft);
+    await ctrl.openInput(ch, { focus: false, beside: "right" });
+    expect(useTabs.getState().activePane).toBe(currentLeft);
+    expect(paneKeys(currentLeft)).toEqual([ch.key]);
   });
 
   it("places beside: 'bottom' and beside: 'right' into the edge-sharing leaf in 2x2 nested layouts", async () => {

@@ -229,11 +229,13 @@ interface views {
 
     /// Where to open a web tab relative to the active editor group (API 1.23).
     enum tab-placement {
-        /// Open in the active editor group (or focus if already open).
+        /// Open in the active editor group (or focus in place if already open).
         active,
-        /// Split to the right of the active editor group.
+        /// Open in the tab group immediately to the left (creating a left split if none exists).
+        split-left,
+        /// Open in the tab group immediately to the right (creating a right split if none exists).
         split-right,
-        /// Split below the active editor group.
+        /// Open in the tab group immediately below (creating a bottom split if none exists).
         split-bottom,
     }
 

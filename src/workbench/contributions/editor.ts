@@ -455,12 +455,13 @@ export interface OpenOptions {
   /** Split `pane` (or the active pane) at this edge and open in the new group. */
   edge?: EditorDropEdge;
   /**
-   * Open in the tab group immediately adjacent in this direction (`"right"` or `"bottom"`),
-   * reusing that existing group when present and splitting off a new group on that edge only
-   * when none exists. For `singleton` editor kinds, an already-open tab is focused in place
-   * wherever it lives rather than moved or duplicated.
+   * Open in the tab group immediately adjacent in this direction (`"left"`, `"right"`, or
+   * `"bottom"`), reusing that existing group when present and splitting off a new group on that
+   * edge only when none exists. For `singleton` editor kinds, an already-open tab is focused in
+   * place when it already lives in that adjacent group, and otherwise relocated into it (or into
+   * a newly created split on that edge if none exists), never duplicated.
    */
-  beside?: "right" | "bottom";
+  beside?: "left" | "right" | "bottom";
   /**
    * When reusing an already-open `singleton` tab, replace its stored `input.data`
    * with the incoming `input.data` (including explicit `null` fields) while keeping
