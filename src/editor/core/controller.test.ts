@@ -1810,12 +1810,16 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     expect(surviving.input.data).toEqual({ v: 2 });
     expect(useTabs.getState().panes[currentLeft]!.tabs.some((t) => t.input.key === dupKey)).toBe(false);
 
-    // 8. Stale (superseded) beside reopen must not replace the destination pane's newer active tab.
+    // 8. Stale (superseded) beside reopen must leave layout and placement unchanged and not override newer active tab.
     ctrl.focusPane(currentLeft);
-    const staleReopen = ctrl.openInput(th, { focus: false, beside: "left" });
+    const layoutBefore = useTabs.getState().layout;
+    const thPaneBefore = findTab(useTabs.getState(), th.key)?.paneId;
+    const staleReopen = ctrl.openInput(th, { focus: false, pane: currentLeft, beside: "left" });
     // Synchronously supersede with a newer open on currentRight before the first admitInput resolves.
     const newerActive = ctrl.openInput(code, { focus: false, pane: currentRight });
     await Promise.all([staleReopen, newerActive]);
+    expect(useTabs.getState().layout).toEqual(layoutBefore);
+    expect(findTab(useTabs.getState(), th.key)?.paneId).toBe(thPaneBefore);
     expect(useTabs.getState().activePane).toBe(currentRight);
     expect(ctrl.activeInput()?.key).toBe(code.key);
   });
