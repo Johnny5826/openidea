@@ -78,6 +78,19 @@ fn mock_host_rejects_invalid_web_tab_arguments() {
         ),
         Err(Error::Invalid(_))
     ));
+    for bad in ["=", "====", "abc", "a=bc"] {
+        assert!(matches!(
+            host::update_web_tab(
+                "conv",
+                "k",
+                &WebTabPatch {
+                    title_icons: Some(vec![TabTitleIcon::new("bad", format!("data:image/png;base64,{bad}"))]),
+                    ..Default::default()
+                },
+            ),
+            Err(Error::Invalid(_))
+        ));
+    }
 }
 
 #[test]

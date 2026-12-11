@@ -3806,6 +3806,20 @@ mod tests {
             })
             .is_err()
         );
+        // Reject malformed base64 payloads (padding-only, bad length, interior `=`).
+        for bad_b64 in ["=", "====", "abc", "a=bc"] {
+            assert!(
+                crate::validate_web_tab_patch(&crate::WebTabPatch {
+                    title_icons: Some(vec![crate::TabTitleIcon {
+                        name: "bad".into(),
+                        data_url: format!("data:image/png;base64,{bad_b64}"),
+                    }]),
+                    ..Default::default()
+                })
+                .is_err(),
+                "expected {bad_b64:?} to be rejected"
+            );
+        }
         assert!(
             crate::validate_web_tab_patch(&crate::WebTabPatch {
                 title_icons: Some(vec![crate::TabTitleIcon {

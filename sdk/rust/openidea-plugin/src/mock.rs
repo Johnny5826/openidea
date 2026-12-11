@@ -3781,6 +3781,19 @@ pub mod current {
         Ok(())
     }
 
+    fn is_valid_nonempty_base64(payload: &str) -> bool {
+        let bytes = payload.as_bytes();
+        if bytes.len() < 4 || !bytes.len().is_multiple_of(4) {
+            return false;
+        }
+        let pad = bytes.iter().rev().take_while(|&&b| b == b'=').count();
+        if pad > 2 {
+            return false;
+        }
+        let data = &bytes[..bytes.len() - pad];
+        data.len() >= 2 && data.iter().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/'))
+    }
+
     fn valid_title_icons(icons: &[crate::views::TabTitleIcon]) -> bool {
         icons.len() <= 8
             && icons.iter().all(|ic| {
@@ -3794,10 +3807,7 @@ pub mod current {
                         .or_else(|| ic.data_url.strip_prefix("data:image/webp;base64,"))
                         .or_else(|| ic.data_url.strip_prefix("data:image/gif;base64,"))
                         .or_else(|| ic.data_url.strip_prefix("data:image/jpeg;base64,"))
-                        .is_some_and(|p| {
-                            !p.is_empty()
-                                && p.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
-                        })
+                        .is_some_and(is_valid_nonempty_base64)
             })
     }
 

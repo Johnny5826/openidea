@@ -71,7 +71,9 @@ export function pluginWebTabLabel(input: EditorInput): ReactNode {
     if (m.index > last) {
       parts.push(<Fragment key={`t-${idx++}`}>{rawTitle.slice(last, m.index)}</Fragment>);
     }
-    parts.push(<img key={`i-${idx++}`} src={dataUrl} alt="" aria-hidden="true" className={styles.titleIcon} />);
+    parts.push(
+      <img key={`i-${idx++}`} src={dataUrl} alt="" aria-hidden="true" draggable={false} className={styles.titleIcon} />,
+    );
     last = m.index + m[0].length;
   }
   if (!matchedAny) return null;

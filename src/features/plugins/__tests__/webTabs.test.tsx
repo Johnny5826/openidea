@@ -550,12 +550,29 @@ describe("plugin webTabs (API 1.23)", () => {
     // Matched raster tokens are stripped from plain text; rejected SVG token is NOT treated as an icon.
     expect(pluginWebTabTitle(input)).toBe("Slack, Linear & :xss: Hub");
 
-    // Rich label renders 2 inline raster <img> tags (never SVG).
+    // Rich label renders 2 inline raster <img> tags with draggable=false (never SVG).
     const { container } = render(<>{pluginWebTabLabel(input)}</>);
     const imgs = container.querySelectorAll("img");
     expect(imgs).toHaveLength(2);
     expect(imgs[0]).toHaveAttribute("src", png);
+    expect(imgs[0]).toHaveAttribute("draggable", "false");
     expect(imgs[1]).toHaveAttribute("src", png);
+    expect(imgs[1]).toHaveAttribute("draggable", "false");
+
+    // Malformed non-array persisted titleIcons does not throw.
+    const malformed: EditorInput = {
+      kind: PLUGIN_WEB_TAB_EDITOR_KIND,
+      key: webTabInputKey(plugin.id, "conversation", "file:malformed"),
+      data: {
+        pluginId: plugin.id,
+        tabId: "conversation",
+        key: "file:malformed",
+        title: "Malformed",
+        titleIcons: "not-an-array" as unknown as never[],
+      },
+    };
+    expect(pluginWebTabTitle(malformed)).toBe("Malformed");
+    expect(pluginWebTabLabel(malformed)).toBeNull();
 
     // Patching with titleIcons: [] clears inline icons.
     handleRuntimeEvent({

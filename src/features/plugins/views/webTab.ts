@@ -21,7 +21,7 @@ const TITLE_ICON_NAME_RE = /^[a-zA-Z0-9_+-]{1,64}$/;
 
 /** Defense-in-depth sanitization for inline tab title raster icons (rejects SVG / external URLs). */
 export function sanitizeWebTabTitleIcons(icons: readonly TabTitleIcon[] | null | undefined): TabTitleIcon[] | null {
-  if (!icons || icons.length === 0) return null;
+  if (!Array.isArray(icons) || icons.length === 0) return null;
   const out: TabTitleIcon[] = [];
   for (const icon of icons) {
     if (out.length >= 8) break;

@@ -2790,6 +2790,22 @@ const MAX_WEB_TAB_TITLE_ICONS: usize = 8;
 const MAX_WEB_TAB_TITLE_ICON_NAME: usize = 64;
 const MAX_WEB_TAB_TITLE_ICON_DATA_URL: usize = 32 << 10;
 
+fn is_valid_nonempty_base64(payload: &str) -> bool {
+    let bytes = payload.as_bytes();
+    if bytes.len() < 4 || !bytes.len().is_multiple_of(4) {
+        return false;
+    }
+    let pad = bytes.iter().rev().take_while(|&&b| b == b'=').count();
+    if pad > 2 {
+        return false;
+    }
+    let data = &bytes[..bytes.len() - pad];
+    if data.len() < 2 {
+        return false;
+    }
+    data.iter().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/'))
+}
+
 fn validate_title_icons(icons: &[crate::TabTitleIcon]) -> Result<(), String> {
     if icons.len() > MAX_WEB_TAB_TITLE_ICONS {
         return Err(format!("web tab title-icons are limited to {MAX_WEB_TAB_TITLE_ICONS} entries"));
@@ -2815,8 +2831,7 @@ fn validate_title_icons(icons: &[crate::TabTitleIcon]) -> Result<(), String> {
             .ok_or_else(|| {
                 "web tab title-icon data-url must be a base64 png, webp, gif, or jpeg data URL".to_owned()
             })?;
-        if payload.is_empty() || !payload.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
-        {
+        if !is_valid_nonempty_base64(payload) {
             return Err("web tab title-icon data-url has invalid base64 payload".into());
         }
     }
