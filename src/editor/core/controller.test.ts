@@ -1637,5 +1637,58 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     expect(useTabs.getState().activePane).toBe(p3);
     expect(ctrl.activeInput()?.key).toBe(file.key);
     expect(allKeys().filter((k) => k === file.key)).toHaveLength(1);
+
+    // 7. Reopening an existing singleton tab refreshes input.data (including null metadata) while keeping its tab ID and pane.
+    const beforeTab = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
+    const updatedFile = { kind: "slack-web-tab", key: file.key, data: { title: "Canvas v2", params: null } };
+    ctrl.focusPane(p1);
+    await ctrl.openInput(updatedFile, { focus: false });
+    const afterTab = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
+    expect(useTabs.getState().activePane).toBe(p3);
+    expect(afterTab.id).toBe(beforeTab.id);
+    expect(afterTab.input.data).toEqual({ title: "Canvas v2", params: null });
+
+    const updatedFile2 = { kind: "slack-web-tab", key: file.key, data: { title: "Canvas v3", params: '{"v":3}' } };
+    await ctrl.openInput(updatedFile2, { focus: false, beside: "right" });
+    const afterTab2 = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
+    expect(afterTab2.id).toBe(beforeTab.id);
+    expect(afterTab2.input.data).toEqual({ title: "Canvas v3", params: '{"v":3}' });
+  });
+
+  it("places beside: 'bottom' and beside: 'right' into the edge-sharing leaf in 2x2 nested layouts", async () => {
+    const dispose = registerEditorKind({
+      kind: "slack-web-tab",
+      component: () => null,
+      title: (input) => input.key,
+      keepAlive: true,
+      singleton: true,
+    });
+    onTestFinished(dispose);
+
+    ctrl = new EditorController(createMemoryBackend({}));
+    ctrl.start();
+
+    // Build column(row(topLeft, topRight), row(botLeft, botRight))
+    await ctrl.openInput({ kind: "slack-web-tab", key: "tl" }, { focus: false });
+    const topLeft = useTabs.getState().activePane;
+    await ctrl.openInput({ kind: "slack-web-tab", key: "bl" }, { focus: false, beside: "bottom" });
+    const botLeft = useTabs.getState().activePane;
+    ctrl.focusPane(topLeft);
+    await ctrl.openInput({ kind: "slack-web-tab", key: "tr" }, { focus: false, beside: "right" });
+    const topRight = useTabs.getState().activePane;
+    ctrl.focusPane(botLeft);
+    await ctrl.openInput({ kind: "slack-web-tab", key: "br" }, { focus: false, beside: "right" });
+    const botRight = useTabs.getState().activePane;
+
+    // From topRight, beside: "bottom" selects lower-right botRight (sharing its bottom edge), not botLeft.
+    ctrl.focusPane(topRight);
+    await ctrl.openInput({ kind: "slack-web-tab", key: "under-tr" }, { focus: false, beside: "bottom" });
+    expect(useTabs.getState().activePane).toBe(botRight);
+    expect(useTabs.getState().panes[botRight]!.tabs.map((t) => t.input.key)).toEqual(["br", "under-tr"]);
+    expect(Object.keys(useTabs.getState().panes)).toHaveLength(4);
+
+    // From botRight (bottommost), beside: "bottom" splits below without wrapping up.
+    await ctrl.openInput({ kind: "slack-web-tab", key: "below-br" }, { focus: false, beside: "bottom" });
+    expect(Object.keys(useTabs.getState().panes)).toHaveLength(5);
   });
 });

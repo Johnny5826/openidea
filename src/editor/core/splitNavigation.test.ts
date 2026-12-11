@@ -39,6 +39,42 @@ describe("split layout navigation and rearrangement", () => {
     expect(adjacentPane(s.layout, b, "bottom")).toBe(c);
     expect(adjacentPane(s.layout, c, "top")).toBe(b);
     expect(adjacentPane(s.layout, c, "bottom")).toBeNull();
+
+    // 2x2 grid: row(column(a, b2), column(c2, d2)) -> lower-left b2 crosses right to lower-right d2
+    let g = seed("/a.ts");
+    const ga = g.activePane;
+    const gRight = splitPane(g, ga, "row");
+    g = gRight.state;
+    const gc = gRight.paneId;
+    const gLeftBot = splitPane(g, ga, "column");
+    g = gLeftBot.state;
+    const gb = gLeftBot.paneId;
+    const gRightBot = splitPane(g, gc, "column");
+    g = gRightBot.state;
+    const gd = gRightBot.paneId;
+
+    expect(adjacentPane(g.layout, ga, "right")).toBe(gc);
+    expect(adjacentPane(g.layout, gb, "right")).toBe(gd);
+    expect(adjacentPane(g.layout, gc, "left")).toBe(ga);
+    expect(adjacentPane(g.layout, gd, "left")).toBe(gb);
+
+    // 2x2 grid: column(row(a, b), row(c, d)) -> upper-right b crosses bottom to lower-right d
+    let v = seed("/a.ts");
+    const va = v.activePane;
+    const vBot = splitPane(v, va, "column");
+    v = vBot.state;
+    const vc = vBot.paneId;
+    const vTopRight = splitPane(v, va, "row");
+    v = vTopRight.state;
+    const vb = vTopRight.paneId;
+    const vBotRight = splitPane(v, vc, "row");
+    v = vBotRight.state;
+    const vd = vBotRight.paneId;
+
+    expect(adjacentPane(v.layout, va, "bottom")).toBe(vc);
+    expect(adjacentPane(v.layout, vb, "bottom")).toBe(vd);
+    expect(adjacentPane(v.layout, vc, "top")).toBe(va);
+    expect(adjacentPane(v.layout, vd, "top")).toBe(vb);
   });
 
   it("swaps and rotates sibling panes inside a split", () => {

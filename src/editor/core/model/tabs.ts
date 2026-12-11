@@ -585,11 +585,43 @@ export function splitAtEdge(
   return { state: { ...s, layout, panes: { ...s.panes, [id]: { id, ...content } }, activePane: id }, paneId: id };
 }
 
-/** First or last leaf pane reached when entering `node` from the side facing `dir`. */
-function entryLeaf(node: LayoutNode, axis: "row" | "column", fromEnd: boolean): string {
+/**
+ * Leaf pane reached when entering `node` from the side facing `dir`, picking the
+ * perpendicular child whose normalized interval overlaps `[crossLo, crossHi]` most
+ * (breaking ties toward the first child) so nested grids land on the pane sharing
+ * the source pane's edge.
+ */
+function entryLeaf(
+  node: LayoutNode,
+  axis: "row" | "column",
+  fromEnd: boolean,
+  crossLo: number,
+  crossHi: number,
+): string {
   let cur = node;
+  let lo = 0;
+  let hi = 1;
   while (cur.kind === "split") {
-    cur = cur.dir === axis && fromEnd ? cur.children[cur.children.length - 1]! : cur.children[0]!;
+    if (cur.dir === axis) {
+      cur = fromEnd ? cur.children[cur.children.length - 1]! : cur.children[0]!;
+      continue;
+    }
+    const n = cur.children.length;
+    const span = (hi - lo) / n;
+    let bestIdx = 0;
+    let bestOverlap = -1;
+    for (let i = 0; i < n; i++) {
+      const cLo = lo + i * span;
+      const cHi = cLo + span;
+      const overlap = Math.min(cHi, crossHi) - Math.max(cLo, crossLo);
+      if (overlap > bestOverlap + 1e-9) {
+        bestOverlap = overlap;
+        bestIdx = i;
+      }
+    }
+    lo = lo + bestIdx * span;
+    hi = lo + span;
+    cur = cur.children[bestIdx]!;
   }
   return cur.paneId;
 }
@@ -605,7 +637,21 @@ export function adjacentPane(layout: LayoutNode, paneId: string, dir: SplitEdge)
     if (split.dir !== axis) continue;
     const idx = split.children.findIndex((c) => nodeId(c) === child);
     const target = split.children[idx + step];
-    if (target) return entryLeaf(target, axis, step < 0);
+    if (!target) continue;
+    // Track `paneId`'s perpendicular interval within `split.children[idx]` so we enter
+    // `target` at the leaf sharing the same edge.
+    let crossLo = 0;
+    let crossHi = 1;
+    for (let j = i + 1; j < path.length; j++) {
+      const stepDown = path[j]!;
+      if (stepDown.split.dir === axis) continue;
+      const cIdx = stepDown.split.children.findIndex((c) => nodeId(c) === stepDown.child);
+      if (cIdx < 0) continue;
+      const span = (crossHi - crossLo) / stepDown.split.children.length;
+      crossLo = crossLo + cIdx * span;
+      crossHi = crossLo + span;
+    }
+    return entryLeaf(target, axis, step < 0, crossLo, crossHi);
   }
   return null;
 }
