@@ -1509,7 +1509,7 @@ export class EditorController implements SlotHost {
             paneId = existingSingleton.paneId;
             if (activate) s = activateTab(setActivePane(s, paneId), paneId, tabId);
           }
-        } else if (o.beside) {
+        } else if (o.beside && activate) {
           const target = adjacentPane(s.layout, paneId, o.beside, snapshotSplitLayouts(s.layout));
           if (target) {
             if (
@@ -1517,30 +1517,29 @@ export class EditorController implements SlotHost {
               (existingSingleton.paneId === paneId && s.panes[paneId]!.tabs.length === 1)
             ) {
               paneId = existingSingleton.paneId;
-              if (activate) s = activateTab(setActivePane(s, paneId), paneId, tabId);
+              s = activateTab(setActivePane(s, paneId), paneId, tabId);
             } else {
-              const prevActive = s.activePane;
               s = moveTab(
                 s,
                 existingSingleton.paneId,
                 tabId,
                 target,
                 o.index ?? s.panes[target]?.tabs.length ?? 0,
-                o.pinned,
+                o.pinned ?? existingSingleton.tab.pinned,
               );
               paneId = target;
-              if (!activate && s.panes[prevActive]) s = { ...s, activePane: prevActive };
+              // If a restored session held a duplicate copy in `target`, `moveTab` keeps
+              // the destination tab's id; resolve the surviving id before metadata/focus updates.
+              tabId = s.panes[paneId]?.tabs.find((t) => t.input.key === input.key)?.id ?? tabId;
             }
           } else {
-            const prevActive = s.activePane;
             const moved = moveTabToNewSplit(s, existingSingleton.paneId, tabId, paneId, o.beside);
             if (moved) {
               s = moved.state;
               paneId = moved.paneId;
-              if (!activate && s.panes[prevActive]) s = { ...s, activePane: prevActive };
             } else {
               paneId = existingSingleton.paneId;
-              if (activate) s = activateTab(setActivePane(s, paneId), paneId, tabId);
+              s = activateTab(setActivePane(s, paneId), paneId, tabId);
             }
           }
         } else if ((o.pane || o.side) && existingSingleton.paneId !== paneId) {
@@ -1552,9 +1551,10 @@ export class EditorController implements SlotHost {
               tabId,
               target,
               o.index ?? s.panes[target]?.tabs.length ?? 0,
-              o.pinned,
+              o.pinned ?? existingSingleton.tab.pinned,
             );
             paneId = target;
+            tabId = s.panes[paneId]?.tabs.find((t) => t.input.key === input.key)?.id ?? tabId;
           } else if (o.side) {
             const moved = moveTabToNewSplit(s, existingSingleton.paneId, tabId, paneId, "right");
             if (moved) {
@@ -1566,7 +1566,8 @@ export class EditorController implements SlotHost {
           paneId = existingSingleton.paneId;
           if (activate) s = activateTab(setActivePane(s, paneId), paneId, tabId);
         }
-        if (o.refreshData && input.data !== undefined && existingSingleton.tab.input.data !== input.data) {
+        const survivingTab = s.panes[paneId]?.tabs.find((t) => t.id === tabId);
+        if (o.refreshData && input.data !== undefined && survivingTab && survivingTab.input.data !== input.data) {
           const pane = paneOf(s, paneId);
           s = {
             ...s,

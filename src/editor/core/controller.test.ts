@@ -1752,6 +1752,72 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     await ctrl.openInput(ch, { focus: false, beside: "right" });
     expect(useTabs.getState().activePane).toBe(currentLeft);
     expect(paneKeys(currentLeft)).toEqual([ch.key]);
+
+    // 6. Moving a pinned singleton tab via `beside` preserves pinned ordering ahead of unpinned tabs.
+    const pinnedTab = { kind: "slack-web-tab", key: "th:C1:pinned" };
+    await ctrl.openInput(pinnedTab, { focus: false, pinned: true });
+    expect(useTabs.getState().panes[currentLeft]!.tabs.find((t) => t.input.key === pinnedTab.key)?.pinned).toBe(true);
+    await ctrl.openInput(pinnedTab, { focus: false, beside: "right" });
+    const rightTabs = useTabs.getState().panes[currentRight]!.tabs;
+    expect(rightTabs[0]!.input.key).toBe(pinnedTab.key);
+    expect(rightTabs[0]!.pinned).toBe(true);
+
+    // 7. Cross-pane duplicate from a legacy restored session: relocating with refreshData updates the surviving tab.
+    const dupKey = "th:C1:legacy-dup";
+    const sWithDup = useTabs.getState();
+    const leftPane = sWithDup.panes[currentLeft]!;
+    const rightPane = sWithDup.panes[currentRight]!;
+    useTabs.setState(
+      {
+        ...sWithDup,
+        activePane: currentLeft,
+        panes: {
+          ...sWithDup.panes,
+          [currentLeft]: {
+            ...leftPane,
+            tabs: [
+              ...leftPane.tabs,
+              {
+                id: "dup-src",
+                input: { kind: "slack-web-tab", key: dupKey, data: { v: 1 } },
+                preview: false,
+                pinned: false,
+              },
+            ],
+          },
+          [currentRight]: {
+            ...rightPane,
+            tabs: [
+              ...rightPane.tabs,
+              {
+                id: "dup-dst",
+                input: { kind: "slack-web-tab", key: dupKey, data: { v: 1 } },
+                preview: false,
+                pinned: false,
+              },
+            ],
+          },
+        },
+      },
+      true,
+    );
+    await ctrl.openInput(
+      { kind: "slack-web-tab", key: dupKey, data: { v: 2 } },
+      { focus: false, beside: "right", refreshData: true },
+    );
+    const surviving = useTabs.getState().panes[currentRight]!.tabs.find((t) => t.input.key === dupKey)!;
+    expect(surviving.id).toBe("dup-dst");
+    expect(surviving.input.data).toEqual({ v: 2 });
+    expect(useTabs.getState().panes[currentLeft]!.tabs.some((t) => t.input.key === dupKey)).toBe(false);
+
+    // 8. Stale (superseded) beside reopen must not replace the destination pane's newer active tab.
+    ctrl.focusPane(currentLeft);
+    const staleReopen = ctrl.openInput(th, { focus: false, beside: "left" });
+    // Synchronously supersede with a newer open on currentRight before the first admitInput resolves.
+    const newerActive = ctrl.openInput(code, { focus: false, pane: currentRight });
+    await Promise.all([staleReopen, newerActive]);
+    expect(useTabs.getState().activePane).toBe(currentRight);
+    expect(ctrl.activeInput()?.key).toBe(code.key);
   });
 
   it("places beside: 'bottom' and beside: 'right' into the edge-sharing leaf in 2x2 nested layouts", async () => {
