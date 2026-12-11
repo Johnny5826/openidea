@@ -1532,7 +1532,7 @@ export class EditorController implements SlotHost {
           paneId = existingSingleton.paneId;
           if (activate) s = activateTab(setActivePane(s, paneId), paneId, tabId);
         }
-        if (input.data !== undefined && existingSingleton.tab.input.data !== input.data) {
+        if (o.refreshData && input.data !== undefined && existingSingleton.tab.input.data !== input.data) {
           const pane = paneOf(s, paneId);
           s = {
             ...s,

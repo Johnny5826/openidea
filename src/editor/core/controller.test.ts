@@ -1639,21 +1639,30 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     expect(ctrl.activeInput()?.key).toBe(file.key);
     expect(allKeys().filter((k) => k === file.key)).toHaveLength(1);
 
-    // 7. Reopening an existing singleton tab refreshes input.data (including null metadata) while keeping its tab ID and pane.
+    // 7. Reopening an existing singleton tab preserves stored metadata by default (focus-only callers
+    //    passing partial data), and refreshes input.data (including explicit null) when refreshData is true.
     const beforeTab = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
     const updatedFile = { kind: "slack-web-tab", key: file.key, data: { title: "Canvas v2", params: null } };
     ctrl.focusPane(p1);
-    await ctrl.openInput(updatedFile, { focus: false });
+    await ctrl.openInput(updatedFile, { focus: false, refreshData: true });
     const afterTab = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
     expect(useTabs.getState().activePane).toBe(p3);
     expect(afterTab.id).toBe(beforeTab.id);
     expect(afterTab.input.data).toEqual({ title: "Canvas v2", params: null });
 
     const updatedFile2 = { kind: "slack-web-tab", key: file.key, data: { title: "Canvas v3", params: '{"v":3}' } };
-    await ctrl.openInput(updatedFile2, { focus: false, beside: "right" });
+    await ctrl.openInput(updatedFile2, { focus: false, beside: "right", refreshData: true });
     const afterTab2 = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
     expect(afterTab2.id).toBe(beforeTab.id);
     expect(afterTab2.input.data).toEqual({ title: "Canvas v3", params: '{"v":3}' });
+
+    // Focus-only reopen with partial data (e.g. CLI completion notification) must NOT clobber stored metadata.
+    ctrl.focusPane(p1);
+    await ctrl.openInput({ kind: "slack-web-tab", key: file.key, data: { title: "Partial" } }, { focus: false });
+    const afterPartial = useTabs.getState().panes[p3]!.tabs.find((t) => t.input.key === file.key)!;
+    expect(useTabs.getState().activePane).toBe(p3);
+    expect(afterPartial.id).toBe(beforeTab.id);
+    expect(afterPartial.input.data).toEqual({ title: "Canvas v3", params: '{"v":3}' });
   });
 
   it("places beside: 'bottom' and beside: 'right' into the edge-sharing leaf in 2x2 nested layouts", async () => {

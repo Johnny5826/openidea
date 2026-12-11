@@ -1012,7 +1012,7 @@ export function handleRuntimeEvent(e: PluginEvent): boolean {
           key: webTabInputKey(e.pluginId, e.tab.tabId, e.tab.key),
           data: webTabInputData(e.pluginId, e.tab),
         },
-        { focus: e.tab.focus, beside },
+        { focus: e.tab.focus, beside, refreshData: true },
       );
       return true;
     }

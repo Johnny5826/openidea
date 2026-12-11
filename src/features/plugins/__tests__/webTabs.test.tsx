@@ -180,7 +180,7 @@ describe("plugin webTabs (API 1.23)", () => {
           badgeTooltip: "2 mentions",
         },
       },
-      { focus: true, beside: undefined },
+      { focus: true, beside: undefined, refreshData: true },
     );
 
     // Split placement + preview focus=false (e.g. opening a thread beside a channel).
@@ -201,7 +201,7 @@ describe("plugin webTabs (API 1.23)", () => {
     });
     expect(openInput).toHaveBeenLastCalledWith(
       expect.objectContaining({ key: webTabInputKey(plugin.id, "conversation", "th:C123:1700.1") }),
-      { focus: false, beside: "right" },
+      { focus: false, beside: "right", refreshData: true },
     );
 
     // Title, icon, and trailing badge updates bump editor tab title revision.

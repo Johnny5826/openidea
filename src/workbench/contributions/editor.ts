@@ -461,6 +461,12 @@ export interface OpenOptions {
    * wherever it lives rather than moved or duplicated.
    */
   beside?: "right" | "bottom";
+  /**
+   * When reusing an already-open `singleton` tab, replace its stored `input.data`
+   * with the incoming `input.data` (including explicit `null` fields) while keeping
+   * the existing tab ID and pane. Omit for focus-only callers passing partial data.
+   */
+  refreshData?: boolean;
   /** Open in this editor pane, in a tab of its own even when another pane shows the file. */
   pane?: string;
   /** 0-based insertion index in the target pane's tab strip. */
