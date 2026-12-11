@@ -2,3 +2,16 @@
   display: inline-flex;
   align-items: center;
 }
+
+.titleWithIcons {
+  display: inline;
+}
+
+.titleIcon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  vertical-align: -2px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}

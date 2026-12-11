@@ -1,5 +1,7 @@
 //! Test fixture exercising API 1.23 `[[contributes.webTabs]]` and `views.*-web-tab`.
-use openidea_plugin::views::{TabBadge, TabPlacement, View, ViewEvent, Viewport, Views, WebTab, WebTabPatch};
+use openidea_plugin::views::{
+    TabBadge, TabPlacement, TabTitleIcon, View, ViewEvent, Viewport, Views, WebTab, WebTabPatch,
+};
 use openidea_plugin::{Error, Invocation, Plugin, host, register_plugin};
 
 #[derive(Default)]
@@ -14,6 +16,7 @@ impl Plugin for WebTabsFixture {
             "open" => {
                 let (key, title) = arg.split_once('=').unwrap_or(("ch:general", "#general"));
                 let mut tab = WebTab::new("conversation", key, title);
+                tab.title_icons = Some(vec![TabTitleIcon::new("slack", "data:image/png;base64,iVBORw0KGgo=")]);
                 tab.icon = Some("comment".into());
                 tab.params = Some(format!(r#"{{"channel":"{key}"}}"#));
                 tab.badge = Some(TabBadge::Accent);

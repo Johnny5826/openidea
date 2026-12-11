@@ -1223,6 +1223,14 @@ pub enum TabPlacement {
     SplitBottom,
 }
 
+/// Inline raster icon substituted for a `:<name>:` token in a plugin web tab title (API 1.23).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TabTitleIcon {
+    pub name: String,
+    pub data_url: String,
+}
+
 /// A plugin-owned web editor tab (`views.open-web-tab`, API 1.23).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -1230,6 +1238,8 @@ pub struct WebTab {
     pub tab_id: String,
     pub key: String,
     pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_icons: Option<Vec<TabTitleIcon>>,
     pub icon: Option<String>,
     pub params: Option<String>,
     pub badge: Option<TabBadge>,
@@ -1243,6 +1253,8 @@ pub struct WebTab {
 #[serde(rename_all = "camelCase")]
 pub struct WebTabPatch {
     pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_icons: Option<Vec<TabTitleIcon>>,
     pub icon: Option<String>,
     pub params: Option<String>,
     pub badge: Option<TabBadge>,

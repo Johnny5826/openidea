@@ -2786,6 +2786,42 @@ const MAX_WEB_TAB_TITLE: usize = 256;
 const MAX_WEB_TAB_ICON: usize = 128;
 const MAX_WEB_TAB_TOOLTIP: usize = 128;
 const MAX_WEB_TAB_PARAMS: usize = 256 << 10;
+const MAX_WEB_TAB_TITLE_ICONS: usize = 8;
+const MAX_WEB_TAB_TITLE_ICON_NAME: usize = 64;
+const MAX_WEB_TAB_TITLE_ICON_DATA_URL: usize = 32 << 10;
+
+fn validate_title_icons(icons: &[crate::TabTitleIcon]) -> Result<(), String> {
+    if icons.len() > MAX_WEB_TAB_TITLE_ICONS {
+        return Err(format!("web tab title-icons are limited to {MAX_WEB_TAB_TITLE_ICONS} entries"));
+    }
+    for icon in icons {
+        if icon.name.is_empty()
+            || icon.name.len() > MAX_WEB_TAB_TITLE_ICON_NAME
+            || !icon.name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'+'))
+        {
+            return Err(format!(
+                "web tab title-icon name must be 1–{MAX_WEB_TAB_TITLE_ICON_NAME} ASCII [a-zA-Z0-9_+-] chars"
+            ));
+        }
+        if icon.data_url.len() > MAX_WEB_TAB_TITLE_ICON_DATA_URL {
+            return Err(format!("web tab title-icon data-url is limited to {MAX_WEB_TAB_TITLE_ICON_DATA_URL} bytes"));
+        }
+        let payload = icon
+            .data_url
+            .strip_prefix("data:image/png;base64,")
+            .or_else(|| icon.data_url.strip_prefix("data:image/webp;base64,"))
+            .or_else(|| icon.data_url.strip_prefix("data:image/gif;base64,"))
+            .or_else(|| icon.data_url.strip_prefix("data:image/jpeg;base64,"))
+            .ok_or_else(|| {
+                "web tab title-icon data-url must be a base64 png, webp, gif, or jpeg data URL".to_owned()
+            })?;
+        if payload.is_empty() || !payload.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
+        {
+            return Err("web tab title-icon data-url has invalid base64 payload".into());
+        }
+    }
+    Ok(())
+}
 
 /// Validates a plugin web tab key (API 1.23): 1–128 bytes with no control characters.
 pub fn validate_web_tab_key(key: &str) -> Result<(), String> {
@@ -2812,6 +2848,9 @@ pub fn validate_web_tab(tab: &crate::WebTab) -> Result<(), String> {
     }
     validate_web_tab_key(&tab.key)?;
     validate_single_line(&tab.title, "title", MAX_WEB_TAB_TITLE, false)?;
+    if let Some(icons) = &tab.title_icons {
+        validate_title_icons(icons)?;
+    }
     if let Some(icon) = &tab.icon {
         validate_single_line(icon, "icon", MAX_WEB_TAB_ICON, false)?;
     }
@@ -2830,6 +2869,9 @@ pub fn validate_web_tab(tab: &crate::WebTab) -> Result<(), String> {
 pub fn validate_web_tab_patch(patch: &crate::WebTabPatch) -> Result<(), String> {
     if let Some(title) = &patch.title {
         validate_single_line(title, "title", MAX_WEB_TAB_TITLE, false)?;
+    }
+    if let Some(icons) = &patch.title_icons {
+        validate_title_icons(icons)?;
     }
     if let Some(icon) = &patch.icon {
         validate_single_line(icon, "icon", MAX_WEB_TAB_ICON, true)?;
@@ -2868,12 +2910,19 @@ impl From<views::TabPlacement> for crate::TabPlacement {
     }
 }
 
+impl From<views::TabTitleIcon> for crate::TabTitleIcon {
+    fn from(icon: views::TabTitleIcon) -> Self {
+        Self { name: icon.name, data_url: icon.data_url }
+    }
+}
+
 impl From<views::WebTab> for crate::WebTab {
     fn from(tab: views::WebTab) -> Self {
         Self {
             tab_id: tab.tab_id,
             key: tab.key,
             title: tab.title,
+            title_icons: tab.title_icons.map(|list| list.into_iter().map(Into::into).collect()),
             icon: tab.icon,
             params: tab.params,
             badge: tab.badge.map(Into::into),
@@ -2888,6 +2937,7 @@ impl From<views::WebTabPatch> for crate::WebTabPatch {
     fn from(patch: views::WebTabPatch) -> Self {
         Self {
             title: patch.title,
+            title_icons: patch.title_icons.map(|list| list.into_iter().map(Into::into).collect()),
             icon: patch.icon,
             params: patch.params,
             badge: patch.badge.map(Into::into),

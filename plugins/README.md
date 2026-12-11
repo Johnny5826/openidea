@@ -3218,13 +3218,19 @@ reopening the same `(tab_id, key)` focuses the existing tab instead of opening
 a duplicate. `TabPlacement` supports `Active`, `SplitRight`, and `SplitBottom`;
 `focus = false` previews a tab while keeping keyboard focus in the sidebar; and
 `TabBadge` renders a trailing status dot (`Neutral`, `Accent`, `Warning`,
-`Danger`, `Success`, or `None`) in the tab strip. Inside the tab page
-(`?openidea=web-tab`), `openidea.tab` provides `get()` (`{ tabId, key, title,
-params, visible }`), `onChange(fn)`, and `close()`, and `openidea.postMessage`
-/ `onMessage` route strictly to that tab's `key` (arriving as
-`ViewEvent::tab_message` rather than broadcast `ViewEvent::Message`, alongside
-`ViewEvent::tab_visibility` and `ViewEvent::tab_closed`). Built-in icon names
-that are not recognized by the IDE fall back to the default `plugin` icon.
+`Danger`, `Success`, or `None`) in the tab strip. Optional `title_icons`
+(`Vec<TabTitleIcon>`, at most 8 entries, each a `name` and a base64 raster
+`data:image/{png,webp,gif,jpeg};base64,...` URL up to 32 KiB; SVG rejected)
+substitute inline 14×14 raster icons for `:<name>:` tokens inside `title`
+while stripping matched tokens from plain-text tooltips, menus, and
+accessibility labels (`Some(vec![])` in `WebTabPatch` clears them). Inside the
+tab page (`?openidea=web-tab`), `openidea.tab` provides `get()` (`{ tabId, key,
+title, params, visible }`), `onChange(fn)`, and `close()`, and
+`openidea.postMessage` / `onMessage` route strictly to that tab's `key`
+(arriving as `ViewEvent::tab_message` rather than broadcast `ViewEvent::Message`,
+alongside `ViewEvent::tab_visibility` and `ViewEvent::tab_closed`). Built-in
+icon names that are not recognized by the IDE fall back to the default `plugin`
+icon.
 
 #### Custom run configuration forms
 

@@ -3781,6 +3781,26 @@ pub mod current {
         Ok(())
     }
 
+    fn valid_title_icons(icons: &[crate::views::TabTitleIcon]) -> bool {
+        icons.len() <= 8
+            && icons.iter().all(|ic| {
+                !ic.name.is_empty()
+                    && ic.name.len() <= 64
+                    && ic.name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'+'))
+                    && ic.data_url.len() <= (32 << 10)
+                    && ic
+                        .data_url
+                        .strip_prefix("data:image/png;base64,")
+                        .or_else(|| ic.data_url.strip_prefix("data:image/webp;base64,"))
+                        .or_else(|| ic.data_url.strip_prefix("data:image/gif;base64,"))
+                        .or_else(|| ic.data_url.strip_prefix("data:image/jpeg;base64,"))
+                        .is_some_and(|p| {
+                            !p.is_empty()
+                                && p.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
+                        })
+            })
+    }
+
     pub fn open_web_tab(tab: &crate::views::WebTab) -> Result<(), Error> {
         if tab.tab_id.trim().is_empty()
             || tab.tab_id.len() > 64
@@ -3791,6 +3811,7 @@ pub mod current {
             || tab.title.trim().is_empty()
             || tab.title.len() > 256
             || tab.title.chars().any(char::is_control)
+            || tab.title_icons.as_deref().is_some_and(|icons| !valid_title_icons(icons))
             || tab
                 .icon
                 .as_deref()
@@ -3818,6 +3839,7 @@ pub mod current {
                 .title
                 .as_deref()
                 .is_some_and(|t| t.trim().is_empty() || t.len() > 256 || t.chars().any(char::is_control))
+            || patch.title_icons.as_deref().is_some_and(|icons| !valid_title_icons(icons))
             || patch.icon.as_deref().is_some_and(|i| i.len() > 128 || i.chars().any(char::is_control))
             || patch.params.as_deref().is_some_and(|p| p.len() > (256 << 10))
             || patch.badge_tooltip.as_deref().is_some_and(|t| t.len() > 128 || t.chars().any(char::is_control))
@@ -3829,6 +3851,9 @@ pub mod current {
             if let Some(tab) = s.web_tabs.get_mut(&(tab_id.to_owned(), key.to_owned())) {
                 if let Some(title) = &patch.title {
                     tab.title = title.clone();
+                }
+                if let Some(icons) = &patch.title_icons {
+                    tab.title_icons = if icons.is_empty() { None } else { Some(icons.clone()) };
                 }
                 if let Some(icon) = &patch.icon {
                     tab.icon = if icon.is_empty() { None } else { Some(icon.clone()) };

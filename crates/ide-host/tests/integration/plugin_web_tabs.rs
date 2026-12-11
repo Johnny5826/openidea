@@ -172,6 +172,7 @@ fn web_tab_events_are_forwarded_for_remote_projects() {
         tab_id: "conversation".into(),
         key: "ch:C1".into(),
         title: "#general".into(),
+        title_icons: None,
         icon: None,
         params: None,
         badge: None,

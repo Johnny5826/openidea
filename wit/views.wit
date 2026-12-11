@@ -237,6 +237,14 @@ interface views {
         split-bottom,
     }
 
+    /// An inline raster icon substituted for a `:<name>:` token inside a web tab's title (API 1.23).
+    record tab-title-icon {
+        /// Shortcode token name (1–64 ASCII `[a-zA-Z0-9_+-]` characters), matched as `:<name>:` in `title`.
+        name: string,
+        /// Inline raster image data URL (`data:image/{png,webp,gif,jpeg};base64,...`, at most 32 KiB; SVG rejected).
+        data-url: string,
+    }
+
     /// A plugin-owned web editor tab backed by a declared `[[contributes.webTabs]]` page (API 1.23).
     record web-tab {
         /// The `id` of a `[[contributes.webTabs]]` declaration in this plugin.
@@ -245,6 +253,8 @@ interface views {
         key: string,
         /// Tab title shown in the editor tab strip (1–256 bytes, single line).
         title: string,
+        /// Optional inline custom icons substituted for `:<name>:` tokens inside `title` (at most 8).
+        title-icons: option<list<tab-title-icon>>,
         /// Optional built-in icon name overriding the declaration's icon.
         icon: option<string>,
         /// Optional JSON string passed to the tab page via `openidea.tab.get()` (at most 256 KiB).
@@ -261,9 +271,10 @@ interface views {
 
     /// Partial update applied to an already-open web tab (API 1.23).
     /// Omitted fields are unchanged; an empty string clears `icon`, `params`, or `badge-tooltip`;
-    /// `tab-badge::none` clears `badge`.
+    /// `tab-badge::none` clears `badge`; `some([])` clears `title-icons`.
     record web-tab-patch {
         title: option<string>,
+        title-icons: option<list<tab-title-icon>>,
         icon: option<string>,
         params: option<string>,
         badge: option<tab-badge>,

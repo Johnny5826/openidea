@@ -15534,9 +15534,9 @@ actions: NotificationAction[] }) & { arg?: never; args?: never; asText?: never; 
  */
 ({ type: "openLogTab"; pluginId: string; key: string; title: string; log: ServiceLog }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; level?: never; line?: never; message?: never; newWindow?: never; page?: never; patch?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tab?: never; tabId?: never; table?: never; taskId?: never; text?: never; theme?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
 /**  Open or focus a plugin web editor tab (`views.open-web-tab`, API 1.23). */
-({ type: "openWebTab"; pluginId: string; tab: WebTab }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; key?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; patch?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tabId?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
+({ type: "openWebTab"; pluginId: string; tab: WebTab_Deserialize }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; key?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; patch?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tabId?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
 /**  Update an open plugin web editor tab (`views.update-web-tab`, API 1.23). */
-({ type: "updateWebTab"; pluginId: string; tabId: string; key: string; patch: WebTabPatch }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tab?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
+({ type: "updateWebTab"; pluginId: string; tabId: string; key: string; patch: WebTabPatch_Deserialize }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tab?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
 /**  Close an open plugin web editor tab (`views.close-web-tab`, API 1.23). */
 ({ type: "closeWebTab"; pluginId: string; tabId: string; key: string }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; patch?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tab?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
 /**  Deliver a message to a specific plugin web editor tab (`views.post-tab-message`, API 1.23). */
@@ -15670,9 +15670,9 @@ actions: NotificationAction[] }) & { arg?: never; args?: never; asText?: never; 
  */
 ({ type: "openLogTab"; pluginId: string; key: string; title: string; log: ServiceLog }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; level?: never; line?: never; message?: never; newWindow?: never; page?: never; patch?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tab?: never; tabId?: never; table?: never; taskId?: never; text?: never; theme?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
 /**  Open or focus a plugin web editor tab (`views.open-web-tab`, API 1.23). */
-({ type: "openWebTab"; pluginId: string; tab: WebTab }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; key?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; patch?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tabId?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
+({ type: "openWebTab"; pluginId: string; tab: WebTab_Serialize }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; key?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; patch?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tabId?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
 /**  Update an open plugin web editor tab (`views.update-web-tab`, API 1.23). */
-({ type: "updateWebTab"; pluginId: string; tabId: string; key: string; patch: WebTabPatch }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tab?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
+({ type: "updateWebTab"; pluginId: string; tabId: string; key: string; patch: WebTabPatch_Serialize }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tab?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
 /**  Close an open plugin web editor tab (`views.close-web-tab`, API 1.23). */
 ({ type: "closeWebTab"; pluginId: string; tabId: string; key: string }) & { actions?: never; arg?: never; args?: never; asText?: never; badge?: never; body?: never; cancellable?: never; capabilities?: never; catalog?: never; chain?: never; channel?: never; column?: never; connection?: never; cwd?: never; diff?: never; directory?: never; done?: never; fileName?: never; focus?: never; id?: never; item?: never; level?: never; line?: never; log?: never; message?: never; newWindow?: never; page?: never; patch?: never; path?: never; permissions?: never; program?: never; prompt?: never; promptId?: never; ranges?: never; reply?: never; request?: never; requestId?: never; reveal?: never; root?: never; rules?: never; schema?: never; selection?: never; sets?: never; sourceId?: never; sql?: never; tab?: never; table?: never; taskId?: never; text?: never; theme?: never; title?: never; total?: never; updates?: never; url?: never; value?: never; view?: never; viewId?: never } | 
 /**  Deliver a message to a specific plugin web editor tab (`views.post-tab-message`, API 1.23). */
@@ -19704,6 +19704,12 @@ export type TabBadge = "none" | "neutral" | "accent" | "warning" | "danger" | "s
 /**  Where to open a plugin web tab relative to the active editor group (API 1.23). */
 export type TabPlacement = "active" | "splitRight" | "splitBottom";
 
+/**  Inline raster icon substituted for a `:<name>:` token in a plugin web tab title (API 1.23). */
+export type TabTitleIcon = {
+	name: string,
+	dataUrl: string,
+};
+
 /**  A sortable table's order: the column and the direction. */
 export type TableSort = {
 	column: number,
@@ -20693,10 +20699,37 @@ export type WebReferenceKind =
 "cssVariable";
 
 /**  A plugin-owned web editor tab (`views.open-web-tab`, API 1.23). */
-export type WebTab = {
+export type WebTab = WebTab_Serialize | WebTab_Deserialize;
+
+/**  Partial update to an open plugin web tab (`views.update-web-tab`, API 1.23). */
+export type WebTabPatch = WebTabPatch_Serialize | WebTabPatch_Deserialize;
+
+/**  Partial update to an open plugin web tab (`views.update-web-tab`, API 1.23). */
+export type WebTabPatch_Deserialize = {
+	title: string | null,
+	titleIcons?: TabTitleIcon[] | null,
+	icon: string | null,
+	params: string | null,
+	badge: TabBadge | null,
+	badgeTooltip: string | null,
+};
+
+/**  Partial update to an open plugin web tab (`views.update-web-tab`, API 1.23). */
+export type WebTabPatch_Serialize = {
+	title: string | null,
+	titleIcons?: TabTitleIcon[] | null,
+	icon: string | null,
+	params: string | null,
+	badge: TabBadge | null,
+	badgeTooltip: string | null,
+};
+
+/**  A plugin-owned web editor tab (`views.open-web-tab`, API 1.23). */
+export type WebTab_Deserialize = {
 	tabId: string,
 	key: string,
 	title: string,
+	titleIcons?: TabTitleIcon[] | null,
 	icon: string | null,
 	params: string | null,
 	badge: TabBadge | null,
@@ -20705,13 +20738,18 @@ export type WebTab = {
 	placement: TabPlacement,
 };
 
-/**  Partial update to an open plugin web tab (`views.update-web-tab`, API 1.23). */
-export type WebTabPatch = {
-	title: string | null,
+/**  A plugin-owned web editor tab (`views.open-web-tab`, API 1.23). */
+export type WebTab_Serialize = {
+	tabId: string,
+	key: string,
+	title: string,
+	titleIcons?: TabTitleIcon[] | null,
 	icon: string | null,
 	params: string | null,
 	badge: TabBadge | null,
 	badgeTooltip: string | null,
+	focus: boolean,
+	placement: TabPlacement,
 };
 
 export type WebsocketReady = {

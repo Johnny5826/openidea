@@ -104,6 +104,7 @@ import {
   canNavigatePluginWebTab,
   onClosePluginWebTab,
   pluginWebTabIcon,
+  pluginWebTabLabel,
   pluginWebTabTitle,
 } from "./views/webTabEditor";
 import { PluginView } from "./views/PluginView";
@@ -1028,6 +1029,7 @@ export function startViewUi(openInput: (input: ReturnType<typeof customEditorInp
       keepAlive: true,
       restorable: true,
       title: pluginWebTabTitle,
+      tabLabel: pluginWebTabLabel,
       icon: pluginWebTabIcon,
       trailing: (input) => <PluginWebTabTrailing input={input} />,
       canNavigate: canNavigatePluginWebTab,

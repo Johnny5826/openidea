@@ -9,13 +9,46 @@
  * replies target the exact tab instance.
  */
 import { create } from "zustand";
-import type { TabBadge, WebTab, WebTabPatch } from "@/bindings";
+import type { TabBadge, TabTitleIcon, WebTab, WebTabPatch } from "@/bindings";
 import { ICON_NAMES } from "@/ui";
 import { notifyTabTitlesChanged } from "@/workbench/contributions";
 
 export const PLUGIN_WEB_TAB_EDITOR_KIND = "pluginWebTab";
 
 const BUILTIN_ICONS = new Set<string>(ICON_NAMES);
+const SAFE_RASTER_DATA_URL_RE = /^data:image\/(?:png|webp|gif|jpeg);base64,[A-Za-z0-9+/=]+$/;
+const TITLE_ICON_NAME_RE = /^[a-zA-Z0-9_+-]{1,64}$/;
+
+/** Defense-in-depth sanitization for inline tab title raster icons (rejects SVG / external URLs). */
+export function sanitizeWebTabTitleIcons(icons: readonly TabTitleIcon[] | null | undefined): TabTitleIcon[] | null {
+  if (!icons || icons.length === 0) return null;
+  const out: TabTitleIcon[] = [];
+  for (const icon of icons) {
+    if (out.length >= 8) break;
+    if (
+      icon &&
+      typeof icon.name === "string" &&
+      typeof icon.dataUrl === "string" &&
+      TITLE_ICON_NAME_RE.test(icon.name) &&
+      icon.dataUrl.length <= 32 * 1024 &&
+      SAFE_RASTER_DATA_URL_RE.test(icon.dataUrl)
+    ) {
+      out.push({ name: icon.name, dataUrl: icon.dataUrl });
+    }
+  }
+  return out.length > 0 ? out : null;
+}
+
+/** Strips matched `:<name>:` inline icon tokens from `title` for clean plain-text tooltips and menus. */
+export function plainWebTabTitle(title: string, icons: readonly TabTitleIcon[] | null | undefined): string {
+  if (!icons || icons.length === 0) return title;
+  const names = new Set(icons.map((ic) => ic.name.toLowerCase()));
+  const stripped = title
+    .replace(/:([a-zA-Z0-9_+-]+):/g, (full, name: string) => (names.has(name.toLowerCase()) ? "" : full))
+    .replace(/\s+/g, " ")
+    .trim();
+  return stripped || title;
+}
 
 export interface WebTabDecl {
   id: string;
@@ -41,6 +74,7 @@ export interface PluginWebTabInputData {
   tabId: string;
   key: string;
   title: string;
+  titleIcons?: TabTitleIcon[] | null;
   icon?: string | null;
   params?: string | null;
   badge?: TabBadge | null;
@@ -52,6 +86,7 @@ export interface WebTabState {
   tabId: string;
   key: string;
   title: string;
+  titleIcons: TabTitleIcon[] | null;
   icon: string | null;
   params: string | null;
   badge: TabBadge | null;
@@ -112,11 +147,13 @@ export function getWebTabDecl(pluginId: string, tabId: string): RegisteredWebTab
 export const useWebTabs = create<{ tabs: Record<string, WebTabState> }>(() => ({ tabs: {} }));
 
 export function webTabInputData(pluginId: string, tab: WebTab): PluginWebTabInputData {
+  const titleIcons = sanitizeWebTabTitleIcons(tab.titleIcons);
   return {
     pluginId,
     tabId: tab.tabId,
     key: tab.key,
     title: tab.title,
+    ...(titleIcons ? { titleIcons } : {}),
     icon: tab.icon ?? null,
     params: tab.params ?? null,
     badge: tab.badge ?? null,
@@ -132,6 +169,7 @@ export function upsertWebTab(pluginId: string, tab: WebTab): WebTabState {
     tabId: tab.tabId,
     key: tab.key,
     title: tab.title,
+    titleIcons: sanitizeWebTabTitleIcons(tab.titleIcons),
     icon: tab.icon ?? null,
     params: tab.params ?? null,
     badge: tab.badge ?? null,
@@ -151,6 +189,7 @@ export function ensureWebTabState(inputKey: string, data: PluginWebTabInputData)
     tabId: data.tabId,
     key: data.key,
     title: data.title,
+    titleIcons: sanitizeWebTabTitleIcons(data.titleIcons),
     icon: data.icon ?? null,
     params: data.params ?? null,
     badge: data.badge ?? null,
@@ -172,6 +211,10 @@ export function patchWebTab(pluginId: string, tabId: string, key: string, patch:
     if (patch.title != null) {
       if (next.title !== patch.title) titleOrIconChanged = true;
       next.title = patch.title;
+    }
+    if (patch.titleIcons != null) {
+      next.titleIcons = sanitizeWebTabTitleIcons(patch.titleIcons);
+      titleOrIconChanged = true;
     }
     if (patch.icon != null) {
       const icon = patch.icon === "" ? null : patch.icon;

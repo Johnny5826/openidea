@@ -294,6 +294,16 @@ export function tabIcon(input: EditorInput, kinds: EditorKinds): string {
   }
 }
 
+/** A kind's rich tab label (e.g. inline raster icons); `null` falls back to `tabTitle`. */
+export function tabLabel(input: EditorInput, kinds: EditorKinds): ReactNode {
+  const kind = kinds.get(input.kind);
+  try {
+    return kind?.tabLabel?.(input) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** A kind's trailing marker (status dot …); `null` when it has none. */
 export function tabTrailing(input: EditorInput, kinds: EditorKinds): ReactNode {
   const kind = kinds.get(input.kind);

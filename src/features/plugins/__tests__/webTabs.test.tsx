@@ -29,6 +29,7 @@ import {
   canNavigatePluginWebTab,
   onClosePluginWebTab,
   pluginWebTabIcon,
+  pluginWebTabLabel,
   pluginWebTabTitle,
 } from "../views/webTabEditor";
 
@@ -510,5 +511,68 @@ describe("plugin webTabs (API 1.23)", () => {
     clearWebTabs(plugin.id, "conversation");
     expect(useWebTabs.getState().tabs[webTabInputKey(plugin.id, "conversation", "ch:1")]).toBeUndefined();
     expect(useWebTabs.getState().tabs[webTabInputKey(plugin.id, "thread", "th:1:2")]).toBeDefined();
+  });
+
+  it("renders inline raster titleIcons in pluginWebTabLabel while keeping pluginWebTabTitle plain text and rejecting SVG", () => {
+    const { plugin } = setupWebTabPlugin();
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    handleRuntimeEvent({
+      type: "openWebTab",
+      pluginId: plugin.id,
+      tab: {
+        tabId: "conversation",
+        key: "file:F1",
+        title: ":slack: Slack, :linear: Linear & :xss: Hub",
+        titleIcons: [
+          { name: "slack", dataUrl: png },
+          { name: "linear", dataUrl: png },
+          { name: "xss", dataUrl: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=" },
+        ],
+        icon: null,
+        params: null,
+        badge: null,
+        badgeTooltip: null,
+        focus: true,
+        placement: "active",
+      },
+    });
+    const input: EditorInput = {
+      kind: PLUGIN_WEB_TAB_EDITOR_KIND,
+      key: webTabInputKey(plugin.id, "conversation", "file:F1"),
+      data: {
+        pluginId: plugin.id,
+        tabId: "conversation",
+        key: "file:F1",
+        title: ":slack: Slack, :linear: Linear & :xss: Hub",
+      },
+    };
+
+    // Matched raster tokens are stripped from plain text; rejected SVG token is NOT treated as an icon.
+    expect(pluginWebTabTitle(input)).toBe("Slack, Linear & :xss: Hub");
+
+    // Rich label renders 2 inline raster <img> tags (never SVG).
+    const { container } = render(<>{pluginWebTabLabel(input)}</>);
+    const imgs = container.querySelectorAll("img");
+    expect(imgs).toHaveLength(2);
+    expect(imgs[0]).toHaveAttribute("src", png);
+    expect(imgs[1]).toHaveAttribute("src", png);
+
+    // Patching with titleIcons: [] clears inline icons.
+    handleRuntimeEvent({
+      type: "updateWebTab",
+      pluginId: plugin.id,
+      tabId: "conversation",
+      key: "file:F1",
+      patch: {
+        title: "Plain Hub",
+        titleIcons: [],
+        icon: null,
+        params: null,
+        badge: null,
+        badgeTooltip: null,
+      },
+    });
+    expect(pluginWebTabTitle(input)).toBe("Plain Hub");
+    expect(pluginWebTabLabel(input)).toBeNull();
   });
 });

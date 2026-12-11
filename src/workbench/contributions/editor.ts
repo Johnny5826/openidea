@@ -17,6 +17,8 @@ export interface EditorKindContribution {
   kind: string;
   component: ComponentType<{ input: EditorInput }>;
   title: (input: EditorInput) => string;
+  /** Optional rich label rendered in the tab strip instead of plain `title` (e.g. inline custom icons). */
+  tabLabel?: (input: EditorInput) => ReactNode;
   /**
    * The tab's name can be edited in place (agent session tabs). `title` is already
    * trimmed; an empty string restores the automatic title.

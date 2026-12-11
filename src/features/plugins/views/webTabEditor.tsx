@@ -4,7 +4,7 @@
  * `(pluginId, tabId, key)` with keep-alive, session restoration, trailing
  * unread/status dots, split placement, and visibility/close lifecycle events.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { tx, useTx } from "@/platform/i18n";
 import { Badge, EmptyState, tooltipAttrs } from "@/ui";
 import { maybeEditorService, usePaneShown, type EditorInput } from "@/workbench/contributions";
@@ -16,8 +16,10 @@ import {
   ensureWebTabState,
   getWebTabDecl,
   onWebTabMessage,
+  plainWebTabTitle,
   removeWebTab,
   resolveBuiltinTabIcon,
+  sanitizeWebTabTitleIcons,
   useWebTabDecls,
   useWebTabs,
   webTabDeclKey,
@@ -43,9 +45,40 @@ function parseInputData(input: EditorInput): PluginWebTabInputData | null {
 
 export function pluginWebTabTitle(input: EditorInput): string {
   const live = useWebTabs.getState().tabs[input.key];
-  if (live) return live.title;
+  if (live) return plainWebTabTitle(live.title, live.titleIcons);
   const data = parseInputData(input);
-  return data?.title || input.key;
+  if (!data?.title) return input.key;
+  return plainWebTabTitle(data.title, sanitizeWebTabTitleIcons(data.titleIcons));
+}
+
+export function pluginWebTabLabel(input: EditorInput): ReactNode {
+  const live = useWebTabs.getState().tabs[input.key];
+  const data = parseInputData(input);
+  const rawTitle = live?.title ?? data?.title;
+  const icons = live ? live.titleIcons : sanitizeWebTabTitleIcons(data?.titleIcons);
+  if (!rawTitle || !icons || icons.length === 0) return null;
+  const iconMap = new Map(icons.map((ic) => [ic.name.toLowerCase(), ic.dataUrl]));
+  const parts: ReactNode[] = [];
+  const re = /:([a-zA-Z0-9_+-]+):/g;
+  let last = 0;
+  let idx = 0;
+  let matchedAny = false;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(rawTitle)) !== null) {
+    const dataUrl = iconMap.get(m[1]!.toLowerCase());
+    if (!dataUrl) continue;
+    matchedAny = true;
+    if (m.index > last) {
+      parts.push(<Fragment key={`t-${idx++}`}>{rawTitle.slice(last, m.index)}</Fragment>);
+    }
+    parts.push(<img key={`i-${idx++}`} src={dataUrl} alt="" aria-hidden="true" className={styles.titleIcon} />);
+    last = m.index + m[0].length;
+  }
+  if (!matchedAny) return null;
+  if (last < rawTitle.length) {
+    parts.push(<Fragment key={`t-${idx++}`}>{rawTitle.slice(last)}</Fragment>);
+  }
+  return <span className={styles.titleWithIcons}>{parts}</span>;
 }
 
 export function pluginWebTabIcon(input: EditorInput): string {

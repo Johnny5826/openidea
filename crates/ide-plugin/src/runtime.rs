@@ -3766,11 +3766,12 @@ mod tests {
             serde_json::json!({ "key": "ch:C123" })
         );
 
-        // Validation guards on tab_id, key, title, and patch fields.
+        // Validation guards on tab_id, key, title, title_icons, and patch fields.
         let bad_id = crate::WebTab {
             tab_id: "x".repeat(65),
             key: "ch:1".into(),
             title: "#a".into(),
+            title_icons: None,
             icon: None,
             params: None,
             badge: None,
@@ -3783,6 +3784,51 @@ mod tests {
         assert!(
             crate::validate_web_tab_patch(&crate::WebTabPatch { title: Some("  ".into()), ..Default::default() })
                 .is_err()
+        );
+        // Reject SVG / non-raster / oversized / invalid-name title_icons; accept valid raster PNG.
+        assert!(
+            crate::validate_web_tab_patch(&crate::WebTabPatch {
+                title_icons: Some(vec![crate::TabTitleIcon {
+                    name: "slack".into(),
+                    data_url: "data:image/png;base64,iVBORw0KGgo=".into(),
+                }]),
+                ..Default::default()
+            })
+            .is_ok()
+        );
+        assert!(
+            crate::validate_web_tab_patch(&crate::WebTabPatch {
+                title_icons: Some(vec![crate::TabTitleIcon {
+                    name: "xss".into(),
+                    data_url: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=".into(),
+                }]),
+                ..Default::default()
+            })
+            .is_err()
+        );
+        assert!(
+            crate::validate_web_tab_patch(&crate::WebTabPatch {
+                title_icons: Some(vec![crate::TabTitleIcon {
+                    name: "bad:name".into(),
+                    data_url: "data:image/png;base64,iVBORw0KGgo=".into(),
+                }]),
+                ..Default::default()
+            })
+            .is_err()
+        );
+        assert!(
+            crate::validate_web_tab_patch(&crate::WebTabPatch {
+                title_icons: Some(
+                    (0..9)
+                        .map(|i| crate::TabTitleIcon {
+                            name: format!("e{i}"),
+                            data_url: "data:image/png;base64,iVBORw0KGgo=".into(),
+                        })
+                        .collect()
+                ),
+                ..Default::default()
+            })
+            .is_err()
         );
     }
 

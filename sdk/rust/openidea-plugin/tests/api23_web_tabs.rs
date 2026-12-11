@@ -1,14 +1,17 @@
 //! API 1.23 `views.open-web-tab`, `update-web-tab`, `close-web-tab`, `post-tab-message`
 //! and `ViewEvent` web-tab event decoders against `MockHost`.
 use openidea_plugin::mock::MockHost;
-use openidea_plugin::views::{TabBadge, TabMessage, TabPlacement, TabVisibility, ViewEvent, WebTab, WebTabPatch};
+use openidea_plugin::views::{
+    TabBadge, TabMessage, TabPlacement, TabTitleIcon, TabVisibility, ViewEvent, WebTab, WebTabPatch,
+};
 use openidea_plugin::{Error, host};
 
 #[test]
 fn mock_host_records_web_tab_lifecycle_and_patches() {
     let host = MockHost::install();
 
-    let mut ch = WebTab::new("conversation", "ch:C123", "#backend-alerts");
+    let mut ch = WebTab::new("conversation", "ch:C123", ":slack: #backend-alerts");
+    ch.title_icons = Some(vec![TabTitleIcon::new("slack", "data:image/png;base64,iVBORw0KGgo=")]);
     ch.icon = Some("hash".into());
     ch.params = Some(r#"{"kind":"channel","id":"C123"}"#.into());
     ch.badge = Some(TabBadge::Accent);
@@ -24,6 +27,7 @@ fn mock_host_records_web_tab_lifecycle_and_patches() {
         "ch:C123",
         &WebTabPatch {
             title: Some("#backend-alerts (muted)".into()),
+            title_icons: Some(vec![]),
             icon: Some(String::new()),
             params: Some(r#"{"muted":true}"#.into()),
             badge: Some(TabBadge::None),
@@ -34,6 +38,7 @@ fn mock_host_records_web_tab_lifecycle_and_patches() {
 
     let updated = host.web_tabs().get(&("conversation".into(), "ch:C123".into())).cloned().unwrap();
     assert_eq!(updated.title, "#backend-alerts (muted)");
+    assert_eq!(updated.title_icons, None);
     assert_eq!(updated.icon, None);
     assert_eq!(updated.params.as_deref(), Some(r#"{"muted":true}"#));
     assert_eq!(updated.badge, Some(TabBadge::None));
@@ -60,6 +65,17 @@ fn mock_host_rejects_invalid_web_tab_arguments() {
     assert!(matches!(host::post_tab_message("conv", "", "hi"), Err(Error::Invalid(_))));
     assert!(matches!(
         host::update_web_tab("conv", "k", &WebTabPatch { title: Some("bad\ntitle".into()), ..Default::default() }),
+        Err(Error::Invalid(_))
+    ));
+    assert!(matches!(
+        host::update_web_tab(
+            "conv",
+            "k",
+            &WebTabPatch {
+                title_icons: Some(vec![TabTitleIcon::new("xss", "data:image/svg+xml;base64,PHN2Zz4=")]),
+                ..Default::default()
+            },
+        ),
         Err(Error::Invalid(_))
     ));
 }

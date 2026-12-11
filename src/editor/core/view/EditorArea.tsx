@@ -79,6 +79,7 @@ import {
   editorController,
   isTextInput,
   tabIcon,
+  tabLabel,
   tabTitle,
   tabTint,
   tabTrailing,
@@ -373,6 +374,7 @@ function PaneView({ paneId }: { paneId: string }) {
             ? (gitRevisionOf(t.input.path)?.revision.slice(0, 8) ?? basename(dirname(t.input.path)))
             : null;
       const kindMark = tabTrailing(t.input, kinds);
+      const kindLabel = tabLabel(t.input, kinds);
       const file = t.input.kind === "file" && t.input.path ? files.get(t.input.path) : undefined;
       const title = markModified && dirty[i] ? `*${name}` : name;
       const prefix = t.input.kind === "file" && dupe ? (dupe.endsWith("/") ? dupe : `${dupe}/`) : null;
@@ -392,7 +394,7 @@ function PaneView({ paneId }: { paneId: string }) {
           </span>
         ) : (
           <>
-            {file?.deprecated ? <span className={styles.deprecated}>{title}</span> : title}
+            {kindLabel ? kindLabel : file?.deprecated ? <span className={styles.deprecated}>{title}</span> : title}
             {dupe && <span className={styles.dupe}>{dupe}</span>}
           </>
         ),

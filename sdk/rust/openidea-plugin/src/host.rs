@@ -1548,11 +1548,16 @@ mod imp {
         }
     }
 
+    fn tab_title_icon_to(icon: &crate::views::TabTitleIcon) -> wit::views::TabTitleIcon {
+        wit::views::TabTitleIcon { name: icon.name.clone(), data_url: icon.data_url.clone() }
+    }
+
     pub fn open_web_tab(tab: &crate::views::WebTab) -> Result<(), Error> {
         let tab = wit::views::WebTab {
             tab_id: tab.tab_id.clone(),
             key: tab.key.clone(),
             title: tab.title.clone(),
+            title_icons: tab.title_icons.as_ref().map(|list| list.iter().map(tab_title_icon_to).collect()),
             icon: tab.icon.clone(),
             params: tab.params.clone(),
             badge: tab.badge.map(tab_badge_to),
@@ -1566,6 +1571,7 @@ mod imp {
     pub fn update_web_tab(tab_id: &str, key: &str, patch: &crate::views::WebTabPatch) -> Result<(), Error> {
         let patch = wit::views::WebTabPatch {
             title: patch.title.clone(),
+            title_icons: patch.title_icons.as_ref().map(|list| list.iter().map(tab_title_icon_to).collect()),
             icon: patch.icon.clone(),
             params: patch.params.clone(),
             badge: patch.badge.map(tab_badge_to),

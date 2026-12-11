@@ -397,12 +397,27 @@ pub enum TabPlacement {
     SplitBottom,
 }
 
+/// Inline raster icon substituted for a `:<name>:` token inside a web tab title (API 1.23).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabTitleIcon {
+    pub name: String,
+    pub data_url: String,
+}
+
+impl TabTitleIcon {
+    /// Creates an inline title icon mapping `:<name>:` to a raster base64 data URL.
+    pub fn new(name: impl Into<String>, data_url: impl Into<String>) -> Self {
+        Self { name: name.into(), data_url: data_url.into() }
+    }
+}
+
 /// Specification for opening or focusing a plugin web tab (`host::open_web_tab`, API 1.23).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WebTab {
     pub tab_id: String,
     pub key: String,
     pub title: String,
+    pub title_icons: Option<Vec<TabTitleIcon>>,
     pub icon: Option<String>,
     pub params: Option<String>,
     pub badge: Option<TabBadge>,
@@ -418,6 +433,7 @@ impl WebTab {
             tab_id: tab_id.into(),
             key: key.into(),
             title: title.into(),
+            title_icons: None,
             icon: None,
             params: None,
             badge: None,
@@ -432,6 +448,7 @@ impl WebTab {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WebTabPatch {
     pub title: Option<String>,
+    pub title_icons: Option<Vec<TabTitleIcon>>,
     pub icon: Option<String>,
     pub params: Option<String>,
     pub badge: Option<TabBadge>,
