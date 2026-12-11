@@ -13,6 +13,7 @@ import {
 import { createMemoryBackend } from "./backend";
 import * as light from "./openLightweightEditor";
 import { findTab, initialTabsState } from "./model/tabs";
+import { registerSplit } from "./splitSizes";
 import { useDocMeta } from "./model/document";
 import { storeSession } from "./model/session";
 import { resetDistractionFree, setDistractionFree } from "@/workbench/distractionFree";
@@ -1690,5 +1691,55 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     // From botRight (bottommost), beside: "bottom" splits below without wrapping up.
     await ctrl.openInput({ kind: "slack-web-tab", key: "below-br" }, { focus: false, beside: "bottom" });
     expect(Object.keys(useTabs.getState().panes)).toHaveLength(5);
+  });
+
+  it("uses mounted split sizes when resolving beside placement in resized nested layouts", async () => {
+    const dispose = registerEditorKind({
+      kind: "slack-web-tab",
+      component: () => null,
+      title: (input) => input.key,
+      keepAlive: true,
+      singleton: true,
+    });
+    onTestFinished(dispose);
+
+    ctrl = new EditorController(createMemoryBackend({}));
+    ctrl.start();
+
+    // Build row(column(A, B, C), column(D, E)) with resized heights 40/20/40 on left and 20/80 on right.
+    await ctrl.openInput({ kind: "slack-web-tab", key: "A" }, { focus: false });
+    const paneA = useTabs.getState().activePane;
+    await ctrl.openInput({ kind: "slack-web-tab", key: "D" }, { focus: false, beside: "right" });
+    const paneD = useTabs.getState().activePane;
+    ctrl.focusPane(paneA);
+    await ctrl.openInput({ kind: "slack-web-tab", key: "B" }, { focus: false, beside: "bottom" });
+    const paneB = useTabs.getState().activePane;
+    await ctrl.openInput({ kind: "slack-web-tab", key: "C" }, { focus: false, beside: "bottom" });
+    const paneC = useTabs.getState().activePane;
+    ctrl.focusPane(paneD);
+    await ctrl.openInput({ kind: "slack-web-tab", key: "E" }, { focus: false, beside: "bottom" });
+    const paneE = useTabs.getState().activePane;
+
+    const root = useTabs.getState().layout;
+    if (root.kind !== "split") throw new Error("expected root row split");
+    const leftCol = root.children[0]!;
+    const rightCol = root.children[1]!;
+    if (leftCol.kind !== "split" || rightCol.kind !== "split") throw new Error("expected nested column splits");
+
+    const mountSplit = (splitId: string, pcts: Record<string, number>) =>
+      registerSplit(splitId, {
+        getLayout: () => ({ ...pcts }),
+        setLayout: () => {},
+        size: (id) => (pcts[id] ?? 0) * 10,
+      });
+
+    onTestFinished(mountSplit(leftCol.id, { [paneA]: 40, [paneB]: 20, [paneC]: 40 }));
+    onTestFinished(mountSplit(rightCol.id, { [paneD]: 20, [paneE]: 80 }));
+
+    // B spans [40%, 60%]; only E ([20%, 100%]) shares B's right edge (D is [0%, 20%]).
+    ctrl.focusPane(paneB);
+    await ctrl.openInput({ kind: "slack-web-tab", key: "reply-from-B" }, { focus: false, beside: "right" });
+    expect(useTabs.getState().activePane).toBe(paneE);
+    expect(useTabs.getState().panes[paneE]!.tabs.map((t) => t.input.key)).toEqual(["E", "reply-from-B"]);
   });
 });

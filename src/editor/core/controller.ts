@@ -129,7 +129,13 @@ import { isVirtualUri, virtualDocument } from "@/platform/virtualDocs";
 import type { DocId, VirtualDocument } from "@/platform/ipc";
 import type { Scheduler } from "./sync/DocSync";
 import { clearBreadcrumbOverrides, pruneBreadcrumbOverrides } from "./breadcrumbs";
-import { equalizeSplits, maximizeSplitAxis, resizeSplit, toggleMaximizedInSplit } from "./splitSizes";
+import {
+  equalizeSplits,
+  maximizeSplitAxis,
+  resizeSplit,
+  snapshotSplitLayouts,
+  toggleMaximizedInSplit,
+} from "./splitSizes";
 import { buildTabContextMenu, showEditorContextMenu } from "./contextMenus";
 
 export const fileKey = (path: string) => `file:${path}`;
@@ -1547,7 +1553,7 @@ export class EditorController implements SlotHost {
           paneId = split.paneId;
           if (!activate) s = { ...s, activePane: useTabs.getState().activePane };
         } else if (o.beside) {
-          const target = adjacentPane(s.layout, paneId, o.beside);
+          const target = adjacentPane(s.layout, paneId, o.beside, snapshotSplitLayouts(s.layout));
           if (target) paneId = target;
           else {
             const split = splitAtEdge(s, paneId, o.beside);
@@ -1739,9 +1745,10 @@ export class EditorController implements SlotHost {
   /** Moves focus `count` times to the adjacent split pane in `dir` (`<C-w>h/j/k/l`). */
   focusAdjacentSplitter(dir: SplitEdge, count = 1) {
     const s = useTabs.getState();
+    const splitLayouts = snapshotSplitLayouts(s.layout);
     let cur = s.activePane;
     for (let i = 0; i < Math.max(1, count); i++) {
-      const next = adjacentPane(s.layout, cur, dir);
+      const next = adjacentPane(s.layout, cur, dir, splitLayouts);
       if (!next) break;
       cur = next;
     }

@@ -75,6 +75,34 @@ describe("split layout navigation and rearrangement", () => {
     expect(adjacentPane(v.layout, vb, "bottom")).toBe(vd);
     expect(adjacentPane(v.layout, vc, "top")).toBe(va);
     expect(adjacentPane(v.layout, vd, "top")).toBe(vb);
+
+    // Resized nested layout: row(column(A, B, C) [40/20/40], column(D, E) [20/80])
+    // B sits at [40%, 60%], which shares its right edge exclusively with E ([20%, 100%]).
+    let r = seed("/a.ts");
+    const ra = r.activePane;
+    const rRight = splitPane(r, ra, "row");
+    r = rRight.state;
+    const rd = rRight.paneId;
+    const rB = splitPane(r, ra, "column");
+    r = rB.state;
+    const rb = rB.paneId;
+    const rC = splitPane(r, rb, "column");
+    r = rC.state;
+    const rc = rC.paneId;
+    const rE = splitPane(r, rd, "column");
+    r = rE.state;
+    const re = rE.paneId;
+    if (r.layout.kind !== "split") throw new Error("expected root split");
+    const leftSplit = r.layout.children[0]!;
+    const rightSplit = r.layout.children[1]!;
+    if (leftSplit.kind !== "split" || rightSplit.kind !== "split") throw new Error("expected nested splits");
+    const sizes = {
+      [leftSplit.id]: { [ra]: 40, [rb]: 20, [rc]: 40 },
+      [rightSplit.id]: { [rd]: 20, [re]: 80 },
+    };
+    expect(adjacentPane(r.layout, ra, "right", sizes)).toBe(rd);
+    expect(adjacentPane(r.layout, rb, "right", sizes)).toBe(re);
+    expect(adjacentPane(r.layout, rc, "right", sizes)).toBe(re);
   });
 
   it("swaps and rotates sibling panes inside a split", () => {
