@@ -1004,7 +1004,7 @@ export function handleRuntimeEvent(e: PluginEvent): boolean {
       return true;
     case "openWebTab": {
       upsertWebTab(e.pluginId, e.tab);
-      const edge =
+      const beside =
         e.tab.placement === "splitRight" ? "right" : e.tab.placement === "splitBottom" ? "bottom" : undefined;
       void maybeEditorService()?.openInput(
         {
@@ -1012,7 +1012,7 @@ export function handleRuntimeEvent(e: PluginEvent): boolean {
           key: webTabInputKey(e.pluginId, e.tab.tabId, e.tab.key),
           data: webTabInputData(e.pluginId, e.tab),
         },
-        { focus: e.tab.focus, edge },
+        { focus: e.tab.focus, beside },
       );
       return true;
     }

@@ -454,6 +454,13 @@ export interface OpenOptions {
   side?: boolean;
   /** Split `pane` (or the active pane) at this edge and open in the new group. */
   edge?: EditorDropEdge;
+  /**
+   * Open in the tab group immediately adjacent in this direction (`"right"` or `"bottom"`),
+   * reusing that existing group when present and splitting off a new group on that edge only
+   * when none exists. For `singleton` editor kinds, an already-open tab is focused in place
+   * wherever it lives rather than moved or duplicated.
+   */
+  beside?: "right" | "bottom";
   /** Open in this editor pane, in a tab of its own even when another pane shows the file. */
   pane?: string;
   /** 0-based insertion index in the target pane's tab strip. */

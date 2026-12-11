@@ -1556,4 +1556,86 @@ describe("non-file tabs and split panes in Back / Forward", () => {
     expect(ctrl.activeSlot?.model.path).toBe("/p/b.ts");
     expect(useTabs.getState().panes[p1]!.tabs.some((t) => t.input.path === "/p/b.ts")).toBe(false);
   });
+
+  it("reuses the immediate-right tab group for beside: 'right', splits only when none exists on the right, and focuses already-open singleton tabs in place", async () => {
+    const dispose = registerEditorKind({
+      kind: "slack-web-tab",
+      component: () => null,
+      title: (input) => input.key,
+      keepAlive: true,
+      singleton: true,
+    });
+    onTestFinished(dispose);
+
+    ctrl = new EditorController(createMemoryBackend({}));
+    ctrl.start();
+
+    const ch = { kind: "slack-web-tab", key: "ch:C1" };
+    const th1 = { kind: "slack-web-tab", key: "th:C1:100" };
+    const th2 = { kind: "slack-web-tab", key: "th:C1:200" };
+    const th3 = { kind: "slack-web-tab", key: "th:C1:300" };
+    const file = { kind: "slack-web-tab", key: "file:F1" };
+
+    const allKeys = () => Object.values(useTabs.getState().panes).flatMap((p) => p.tabs.map((t) => t.input.key));
+    const paneKeys = (paneId: string) => useTabs.getState().panes[paneId]?.tabs.map((t) => t.input.key) ?? [];
+
+    // 1. Open channel in initial pane p1; no pane to the right -> beside: "right" splits off p2 on the right.
+    await ctrl.openInput(ch, { focus: false });
+    const p1 = useTabs.getState().activePane;
+
+    await ctrl.openInput(th1, { focus: false, beside: "right" });
+    const panesAfterFirst = Object.keys(useTabs.getState().panes);
+    expect(panesAfterFirst).toHaveLength(2);
+    const p2 = panesAfterFirst.find((id) => id !== p1)!;
+    expect(paneKeys(p1)).toEqual([ch.key]);
+    expect(paneKeys(p2)).toEqual([th1.key]);
+
+    // 2. Focus back on p1 and open a second thread beside: "right" -> reuses p2 as a new tab (no 3rd split).
+    ctrl.focusPane(p1);
+    await ctrl.openInput(th2, { focus: false, beside: "right" });
+    expect(Object.keys(useTabs.getState().panes)).toHaveLength(2);
+    expect(paneKeys(p2)).toEqual([th1.key, th2.key]);
+    expect(useTabs.getState().activePane).toBe(p2);
+    expect(ctrl.activeInput()?.key).toBe(th2.key);
+
+    // 3. From rightmost pane p2, open th3 beside: "right" -> creates a new split p3 to the right (never wraps left to p1).
+    await ctrl.openInput(th3, { focus: false, beside: "right" });
+    const panesAfterRightmost = Object.keys(useTabs.getState().panes);
+    expect(panesAfterRightmost).toHaveLength(3);
+    const p3 = panesAfterRightmost.find((id) => id !== p1 && id !== p2)!;
+    expect(paneKeys(p3)).toEqual([th3.key]);
+
+    // 4. From p1 in [p1 | p2 | p3], opening a file beside: "right" goes into immediate-right p2 (not p3).
+    ctrl.focusPane(p1);
+    await ctrl.openInput(file, { focus: false, beside: "right" });
+    expect(Object.keys(useTabs.getState().panes)).toHaveLength(3);
+    expect(paneKeys(p2)).toEqual([th1.key, th2.key, file.key]);
+
+    // 5. Drag th1 out of p2 into p3, then click th1 again from p1 with beside: "right" -> focuses th1 in p3 in place,
+    //    without duplicating or moving it or adding splits.
+    const th1TabId = useTabs.getState().panes[p2]!.tabs.find((t) => t.input.key === th1.key)!.id;
+    ctrl.moveTab(p2, th1TabId, p3, 0);
+    expect(paneKeys(p3)).toEqual([th1.key, th3.key]);
+
+    ctrl.focusPane(p1);
+    await ctrl.openInput(th1, { focus: false, beside: "right" });
+    expect(Object.keys(useTabs.getState().panes)).toHaveLength(3);
+    expect(useTabs.getState().activePane).toBe(p3);
+    expect(ctrl.activeInput()?.key).toBe(th1.key);
+    expect(allKeys().filter((k) => k === th1.key)).toHaveLength(1);
+
+    // 6. Same no-duplication rule for channel & file when dragged to another group and opened with default placement or beside.
+    const fileTabId = useTabs.getState().panes[p2]!.tabs.find((t) => t.input.key === file.key)!.id;
+    ctrl.moveTab(p2, fileTabId, p3, 0);
+    ctrl.focusPane(p2);
+    await ctrl.openInput(ch, { focus: false });
+    expect(useTabs.getState().activePane).toBe(p1);
+    expect(ctrl.activeInput()?.key).toBe(ch.key);
+    expect(allKeys().filter((k) => k === ch.key)).toHaveLength(1);
+
+    await ctrl.openInput(file, { focus: false, beside: "right" });
+    expect(useTabs.getState().activePane).toBe(p3);
+    expect(ctrl.activeInput()?.key).toBe(file.key);
+    expect(allKeys().filter((k) => k === file.key)).toHaveLength(1);
+  });
 });

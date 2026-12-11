@@ -1533,6 +1533,15 @@ export class EditorController implements SlotHost {
           s = split.state;
           paneId = split.paneId;
           if (!activate) s = { ...s, activePane: useTabs.getState().activePane };
+        } else if (o.beside) {
+          const target = adjacentPane(s.layout, paneId, o.beside);
+          if (target) paneId = target;
+          else {
+            const split = splitAtEdge(s, paneId, o.beside);
+            s = split.state;
+            paneId = split.paneId;
+            if (!activate) s = { ...s, activePane: useTabs.getState().activePane };
+          }
         } else if (o.side) {
           const right = neighbourPane(s, paneId);
           if (right) paneId = right;
@@ -1547,7 +1556,7 @@ export class EditorController implements SlotHost {
           }
         }
         const found = findTab(s, input.key, paneId);
-        if (found && (!(o.side || o.pane || o.edge) || found.paneId === paneId)) {
+        if (found && (!(o.side || o.pane || o.edge || o.beside) || found.paneId === paneId)) {
           paneId = found.paneId;
           if (activate) s = activateTab(setActivePane(s, paneId), paneId, found.tab.id);
           if (!o.preview || !canPreview) s = promoteTab(s, paneId, found.tab.id);

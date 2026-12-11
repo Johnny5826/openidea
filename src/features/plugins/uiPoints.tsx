@@ -1027,6 +1027,7 @@ export function startViewUi(openInput: (input: ReturnType<typeof customEditorInp
       component: PluginWebTabEditor,
       keepAlive: true,
       restorable: true,
+      singleton: true,
       title: pluginWebTabTitle,
       icon: pluginWebTabIcon,
       trailing: (input) => <PluginWebTabTrailing input={input} />,
